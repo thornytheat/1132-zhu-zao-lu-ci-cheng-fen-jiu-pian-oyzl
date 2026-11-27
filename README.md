@@ -8,7 +8,7 @@
 docker compose up --build -d
 ```
 
-打开 `http://127.0.0.1:18211/` 查看炉次纠偏单。左侧六个入口可展开运行证据。调整「炉次纠偏限量」，点击「重算纠偏」比较处置结果。结束后执行 `docker compose down --remove-orphans`。
+打开 `http://127.0.0.1:18211/` 查看炉次纠偏单。左侧六个入口可展开运行证据。调整「炉次纠偏限量」，点击「重算纠偏」比较处置结果。需要按上游配比重算时，在「上游配比更新」填入 `HJ-02:0.542` 形式的炉次配比（每行一炉），再点击「重算纠偏」。结束后执行 `docker compose down --remove-orphans`。
 
 ## 独立业务模块
 
@@ -19,10 +19,12 @@ docker compose up --build -d
 - 称料纠偏 `charge_correction`
 - 炉前交割 `heat_release`
 
+配比裁决位于称料纠偏内的 `charge_correction/blend.py`：每炉按同牌号历史支持核定回炉料配比，兼顾所有应验元素，找不到可救回配比就整炉挂起。
+
 ## 查看运行结果
 
 - `GET /api/overview` 返回默认运行及其指纹。
-- `POST /api/scenario` 接收 `{"capacity": 3}`。入口接受 1–100 的整数，应用样例时使用该业务额度。
+- `POST /api/scenario` 接收 `{"capacity": 3}`，可选附带 `{"upstream": {"HJ-02": 0.542}}` 按上游配比重算。入口接受 1–100 的整数，应用样例时使用该业务额度。
 - `GET /api/stages/heat_release` 查看该环节的独立证据，支持 `?capacity=3`。
 
 ```sh

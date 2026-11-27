@@ -24,6 +24,7 @@
         <h1>铸造炉次成分纠偏</h1>
         <form id="scenario" class="scenario">
           <label for="capacity">炉次纠偏限量<input id="capacity" placeholder="输入额度" required type="number" min="1" max="100" step="1" inputmode="numeric"></label>
+          <label for="upstream">上游配比更新<textarea id="upstream" rows="1" placeholder="HJ-02:0.542，每行一炉"></textarea></label>
           <button id="submit" class="primary" type="submit" disabled>重算纠偏</button>
           <button class="quiet" id="export" type="button" disabled>导出</button>
         </form>

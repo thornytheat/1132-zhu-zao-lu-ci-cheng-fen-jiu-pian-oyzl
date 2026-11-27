@@ -11,6 +11,7 @@
 | M3 残差识别 | 以历史炉次拟合终检和炉前偏移 | 运行证据第 3 段 | `src/foundrychem/chemistry_residuals/contracts.py` `src/foundrychem/chemistry_residuals/analysis.py` `src/foundrychem/chemistry_residuals/service.py` | `tests/test_chemistry_residuals.py` |
 | M4 风险分级 | 校准测量不确定性并拦截域外工况 | 运行证据第 4 段 | `src/foundrychem/alloy_tolerance/contracts.py` `src/foundrychem/alloy_tolerance/analysis.py` `src/foundrychem/alloy_tolerance/service.py` | `tests/test_alloy_tolerance.py` |
 | M5 称料纠偏 | 基于台架步进和事先限额发放台架预留 | 运行证据第 5 段 | `src/foundrychem/charge_correction/contracts.py` `src/foundrychem/charge_correction/analysis.py` `src/foundrychem/charge_correction/service.py` | `tests/test_charge_correction.py` |
+| M5a 配比裁决 | 为每炉核定回炉料配比，兼顾所有应验元素 | 运行证据第 5 段（候选配比） | `src/foundrychem/charge_correction/blend.py` `src/foundrychem/pipeline.py` | `tests/test_blend_adjudication.py` |
 | M6 炉前交割 | 复验和终检签字，只有完整成分组允许交割 | 运行证据第 6 段 | `src/foundrychem/heat_release/contracts.py` `src/foundrychem/heat_release/analysis.py` `src/foundrychem/heat_release/service.py` | `tests/test_heat_release.py` |
 
 ## 陷阱登记
@@ -25,3 +26,8 @@
 | TRAP-43 | 没有留出验证数据 | 超差率除零 | 保留未知状态且禁自动审批 | `src/foundrychem/alloy_tolerance/analysis.py` | `tests/test_alloy_tolerance.py::test_empty_holdout_yields_undefined_exceedance` |
 | TRAP-44 | 偏离历史温区但化验的点值正常 | 忽视工况支持，误判合格 | 联用预测区间与历史距离做挂起 | `src/foundrychem/alloy_tolerance/analysis.py` | `tests/test_alloy_tolerance.py::test_nominal_estimate_does_not_release_out_of_support_heat` |
 | TRAP-53 | 混入极端炉次的批量复核 | 其他炉次改变已有炉号的参考尺度 | 以固定训练期稳健尺度逐炉复核 | `src/foundrychem/chemistry_residuals/analysis.py` | `tests/test_chemistry_residuals.py::test_score_of_one_heat_independent_of_batched_order` |
+| TRAP-61 | 上游告示配比高于同牌号历史配比 | 把估算外推到没有样本的区间 | 候选配比夹到历史支持上限 | `src/foundrychem/charge_correction/blend.py` | `tests/test_blend_adjudication.py::test_upstream_above_support_is_clamped_to_history_maximum` |
+| TRAP-62 | 某元素高成分超差、其余元素正常 | 只顾可救回元素就放行 | 任一应验元素不可救回即整炉挂起 | `src/foundrychem/charge_correction/blend.py` | `tests/test_blend_adjudication.py::test_any_unrecoverable_element_holds_whole_heat_without_ratio` |
+| TRAP-63 | 挂起炉次仍留有上次的台架预留 | 挂起后虚占当班额度 | 整炉挂起不带任何预留 | `src/foundrychem/pipeline.py` | `tests/test_blend_adjudication.py::test_upstream_ratio_outside_support_holds_heat_without_reservation` |
+| TRAP-64 | 上游更新后重跑覆盖已交割炉次 | 已交割记录被改写 | 基线交割冻结炉次，只重算未交割炉次 | `src/foundrychem/pipeline.py` | `tests/test_blend_adjudication.py::test_delivered_heats_keep_original_record_after_upstream_update` |
+| TRAP-65 | 同一上游更新重复提交 | 重跑改变结论或指纹 | 纯函数重算，已见配比候选稳定 | `src/foundrychem/pipeline.py` | `tests/test_blend_adjudication.py::test_repeating_same_upstream_update_is_stable` |

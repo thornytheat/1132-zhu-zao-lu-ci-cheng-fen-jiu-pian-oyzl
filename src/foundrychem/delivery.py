@@ -21,8 +21,8 @@ _initial_snapshot = None
 _initial_lock = Lock()
 
 
-def snapshot(capacity=None):
-    business_result = run(capacity)
+def snapshot(capacity=None, upstream=None):
+    business_result = run(capacity, upstream=upstream)
     if len(business_result["stages"]) != len(MODULES):
         raise RuntimeError("运行证据缺少业务环节")
     content = json.dumps(business_result, ensure_ascii=False, allow_nan=False, sort_keys=True)
@@ -41,6 +41,21 @@ def parse_capacity(value):
     if type(value) is not int or not 1 <= value <= 100:
         raise ValueError("请输入 1 到 100 之间的整数")
     return value
+
+
+def parse_upstream(value):
+    if value is None:
+        return None
+    if not isinstance(value, dict) or not value:
+        raise ValueError("上游配比需为炉次到配比的对象")
+    result = {}
+    for heat, ratio in value.items():
+        if not isinstance(heat, str) or not heat.strip():
+            raise ValueError("炉次名称无效")
+        if type(ratio) not in (int, float) or not 0 <= ratio <= 1:
+            raise ValueError("配比需为 0 到 1 之间的数值")
+        result[heat.strip()] = float(ratio)
+    return result
 
 
 @application.get("/")
@@ -62,12 +77,16 @@ def overview():
 def scenario():
     try:
         body = request.get_json()
-        if not isinstance(body, dict) or set(body) != {"capacity"}:
-            raise ValueError("请提交仅包含 capacity 的 JSON 对象")
+        if not isinstance(body, dict) or not set(body) <= {"capacity", "upstream"} or "capacity" not in body:
+            raise ValueError("请提交包含 capacity 的 JSON 对象")
         capacity = parse_capacity(body["capacity"])
     except (BadRequest, UnsupportedMediaType, ValueError):
         return jsonify(code="INVALID_SCENARIO", message="请输入 1 到 100 之间的整数"), 400
-    return jsonify(snapshot(capacity))
+    try:
+        upstream = parse_upstream(body.get("upstream"))
+    except (BadRequest, UnsupportedMediaType, ValueError) as error:
+        return jsonify(code="INVALID_SCENARIO", message=str(error) or "上游配比无效"), 400
+    return jsonify(snapshot(capacity, upstream))
 
 
 @application.get("/api/stages/<module>")

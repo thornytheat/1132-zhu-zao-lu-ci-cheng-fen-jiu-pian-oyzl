@@ -164,17 +164,39 @@ stageLinks.forEach((link, index) => {
     });
 });
 byId('row-filter').addEventListener('input', () => { if (active) renderRows(); });
+function parseUpstream(raw) {
+    const entries = raw.split(/[\n,;，；]+/).map((line) => line.trim()).filter(Boolean);
+    if (!entries.length) return null;
+    const upstream = {};
+    for (const entry of entries) {
+        const match = entry.match(/^([^:=：]+)\s*[:=：]\s*(.+)$/);
+        if (!match) throw new Error(`无法识别「${entry}」，请用 炉次:配比 格式`);
+        const ratio = Number(match[2]);
+        if (!Number.isFinite(ratio) || ratio < 0 || ratio > 1) throw new Error(`${match[1].trim()} 的配比需在 0 到 1 之间`);
+        upstream[match[1].trim()] = ratio;
+    }
+    return upstream;
+}
+
 byId('scenario').addEventListener('submit', async (event) => {
     event.preventDefault();
     const button = byId('submit');
     const capacity = byId('capacity').valueAsNumber;
+    let upstream;
+    try {
+        upstream = parseUpstream(byId('upstream').value);
+    } catch (error) {
+        announce(error.message, true);
+        return;
+    }
     button.disabled = true;
     announce('正在计算');
     try {
+        const body = upstream ? {capacity, upstream} : {capacity};
         render(await getResult('/api/scenario', {
-            method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({capacity})
+            method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
         }));
-        announce('方案已更新');
+        announce(upstream ? '方案已按上游配比更新' : '方案已更新');
     } catch (error) {
         announce(error.message, true);
     } finally {
